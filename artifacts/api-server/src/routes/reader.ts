@@ -30,6 +30,7 @@ router.post("/reader/scan", async (req, res) => {
     return;
   }
 
+  try {
   const completion = await openaiClient.chat.completions.create({
     model: "gpt-4o",
     max_completion_tokens: 8192,
@@ -93,6 +94,10 @@ If no text is found, return: {"text": "", "language": "Unknown", "title": "No te
   if (scanHistory.length > 50) scanHistory.splice(50);
 
   res.json(result);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: `Scan failed: ${msg}` });
+  }
 });
 
 router.post("/reader/speak", async (req, res) => {
@@ -111,8 +116,10 @@ router.post("/reader/speak", async (req, res) => {
     return;
   }
 
+  try {
   const validVoices = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"];
   const safeVoice = validVoices.includes(voice) ? voice : "nova";
+  const safeText = text.slice(0, 4096);
 
   const mp3Response = await openaiClient.audio.speech.create({
     model: "tts-1",
@@ -123,7 +130,7 @@ router.post("/reader/speak", async (req, res) => {
       | "onyx"
       | "nova"
       | "shimmer",
-    input: text,
+    input: safeText,
     speed: Math.min(4.0, Math.max(0.25, speed)),
     response_format: "mp3",
   });
@@ -135,6 +142,10 @@ router.post("/reader/speak", async (req, res) => {
   const durationEstimate = (wordCount / wordsPerMinute) * 60;
 
   res.json({ audioBase64, durationEstimate });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: `TTS failed: ${msg}` });
+  }
 });
 
 router.get("/reader/history", (_req, res) => {

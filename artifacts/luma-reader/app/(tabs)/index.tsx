@@ -66,7 +66,7 @@ export default function ScanScreen() {
     }
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.9,
+      quality: 0.6,
       allowsEditing: true,
     });
     if (!result.canceled && result.assets[0]) {
@@ -83,7 +83,7 @@ export default function ScanScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.9,
+      quality: 0.6,
       allowsEditing: true,
     });
     if (!result.canceled && result.assets[0]) {
