@@ -10,7 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 
-const BG = "#070710";
+const BG = "#000000";
 
 type Props = ScrollViewProps & { children: React.ReactNode };
 
@@ -25,12 +25,18 @@ export default function BlurScrollView({ children, style, contentContainerStyle,
       const delta = Math.abs(y - lastY.value);
       lastY.value = y;
       velocity.value = delta;
-      velocity.value = withTiming(0, { duration: 350, easing: Easing.out(Easing.quad) });
+      velocity.value = withTiming(0, { duration: 500, easing: Easing.out(Easing.cubic) });
     },
   });
 
   const overlayStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(velocity.value, [0, 6, 25], [0, 0.35, 0.82], "clamp"),
+    opacity: interpolate(velocity.value, [0, 5, 30], [0, 0.45, 0.92], "clamp"),
+  }));
+
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scaleY: interpolate(velocity.value, [0, 20, 50], [1, 1.008, 1.016], "clamp") },
+    ],
   }));
 
   return (
@@ -42,7 +48,9 @@ export default function BlurScrollView({ children, style, contentContainerStyle,
         contentContainerStyle={contentContainerStyle}
         showsVerticalScrollIndicator={false}
       >
-        {children}
+        <Animated.View style={scaleStyle}>
+          {children}
+        </Animated.View>
       </Animated.ScrollView>
 
       <Animated.View
@@ -51,7 +59,18 @@ export default function BlurScrollView({ children, style, contentContainerStyle,
       >
         <LinearGradient
           colors={[BG, "transparent", "transparent", BG]}
-          locations={[0, 0.18, 0.82, 1]}
+          locations={[0, 0.12, 0.88, 1]}
+          style={{ flex: 1 }}
+        />
+      </Animated.View>
+
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { zIndex: 21 }, overlayStyle]}
+        pointerEvents="none"
+      >
+        <LinearGradient
+          colors={["transparent", "rgba(0,0,0,0.3)", "rgba(0,0,0,0.3)", "transparent"]}
+          locations={[0, 0.3, 0.7, 1]}
           style={{ flex: 1 }}
         />
       </Animated.View>
