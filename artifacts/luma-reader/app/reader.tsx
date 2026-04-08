@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -12,7 +12,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
 
 import { useColors } from "@/hooks/useColors";
 import ParticleBackground from "@/components/ParticleBackground";
@@ -54,6 +53,13 @@ function textGlow(color: string, radius: number) {
   };
 }
 
+function base64ToBlob(base64: string, mime: string): Blob {
+  const bytes = atob(base64);
+  const arr = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
 export default function ReaderScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -71,23 +77,53 @@ export default function ReaderScreen() {
   const [selectedVoice, setSelectedVoice] = useState(initialVoice);
   const [selectedSpeed, setSelectedSpeed] = useState(initialSpeed);
   const [showVoicePanel, setShowVoicePanel] = useState(false);
-  const [audioUri, setAudioUri] = useState<string | undefined>(undefined);
 
-  const player = useAudioPlayer(audioUri ? { uri: audioUri } : undefined);
-  const status = useAudioPlayerStatus(player);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+  const progressInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const clearProgress = useCallback(() => {
+    if (progressInterval.current) {
+      clearInterval(progressInterval.current);
+      progressInterval.current = null;
+    }
+  }, []);
+
+  const startProgressTracker = useCallback((audio: HTMLAudioElement) => {
+    clearProgress();
+    progressInterval.current = setInterval(() => {
+      if (audio.duration > 0) {
+        setProgress(audio.currentTime / audio.duration);
+      }
+    }, 100);
+  }, [clearProgress]);
+
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentModeIOS: true });
-    return () => { player.remove(); };
+    return () => {
+      clearProgress();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
+    };
   }, []);
 
   const handleSpeak = useCallback(async () => {
     if (!text) return;
     setIsLoadingAudio(true);
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
     try {
       const response = await fetch(
         `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/reader/speak`,
@@ -97,36 +133,75 @@ export default function ReaderScreen() {
           body: JSON.stringify({ text, voice: selectedVoice, speed: selectedSpeed }),
         }
       );
-      if (!response.ok) throw new Error("TTS failed");
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(err.error ?? "TTS request failed");
+      }
       const data = await response.json() as { audioBase64: string; durationEstimate: number };
-      const uri = `data:audio/mp3;base64,${data.audioBase64}`;
-      setAudioUri(uri);
-      setTimeout(() => { player.play(); }, 100);
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {
-      Alert.alert("Playback error", "Could not generate audio. Please check your connection.");
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+
+      if (Platform.OS === "web") {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current = null;
+        }
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+        }
+
+        const blob = base64ToBlob(data.audioBase64, "audio/mp3");
+        const url = URL.createObjectURL(blob);
+        blobUrlRef.current = url;
+
+        const audio = new Audio(url);
+        audioRef.current = audio;
+
+        audio.onplay = () => { setIsPlaying(true); startProgressTracker(audio); };
+        audio.onpause = () => { setIsPlaying(false); clearProgress(); };
+        audio.onended = () => {
+          setIsPlaying(false);
+          setProgress(1);
+          clearProgress();
+        };
+        audio.onerror = () => {
+          Alert.alert("Playback error", "Could not play the audio.");
+          setIsLoaded(false);
+          setIsPlaying(false);
+        };
+
+        setIsLoaded(true);
+        setProgress(0);
+        await audio.play();
+      }
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Unknown error";
+      Alert.alert("Playback error", msg);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setIsLoadingAudio(false);
     }
-  }, [text, selectedVoice, selectedSpeed, player]);
+  }, [text, selectedVoice, selectedSpeed, startProgressTracker, clearProgress]);
+
+  const handlePauseResume = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play();
+    }
+  }, [isPlaying]);
 
   const handleStop = useCallback(() => {
-    player.pause();
-    player.seekTo(0);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [player]);
+    if (!audioRef.current) return;
+    audioRef.current.pause();
+    audioRef.current.currentTime = 0;
+    setProgress(0);
+    setIsPlaying(false);
+  }, []);
 
-  const handlePauseResume = useCallback(async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (status.playing) { player.pause(); } else { player.play(); }
-  }, [status.playing, player]);
-
-  const isPlaying = status.playing;
-  const duration = status.duration ?? 1;
-  const position = status.currentTime ?? 0;
-  const playbackProgress = duration > 0 ? position / duration : 0;
-  const isLoaded = !!audioUri;
   const estimatedReadTime = Math.ceil(parseInt(wordCount) / 200);
 
   return (
@@ -167,7 +242,7 @@ export default function ReaderScreen() {
 
         {isLoaded && (
           <View style={[styles.progressBar, { backgroundColor: colors.border }]}>
-            <View style={[styles.progressFill, { width: `${playbackProgress * 100}%` as any, backgroundColor: colors.primary }, glowShadow(colors.primary, 4)]} />
+            <View style={[styles.progressFill, { width: `${progress * 100}%` as any, backgroundColor: colors.primary }, glowShadow(colors.primary, 4)]} />
           </View>
         )}
 
