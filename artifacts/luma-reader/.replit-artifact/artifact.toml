@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Luma Reader"
+version = "1.0.0"
+id = "artifacts/luma-reader"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 19053
+
+[services.development]
+run = "pnpm --filter @workspace/luma-reader run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/luma-reader", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/luma-reader", "run", "serve" ]
+
+[services.env]
+PORT = "19053"
+BASE_PATH = "/"
