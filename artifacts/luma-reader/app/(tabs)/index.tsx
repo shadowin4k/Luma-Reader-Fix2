@@ -161,7 +161,7 @@ export default function ScanScreen() {
       <View style={[styles.header, { paddingTop: topPad + 16 }]}>
         <View style={styles.headerContent}>
           <View>
-            <Text style={[styles.headerTitle, { color: colors.foreground }, textGlow(colors.foreground, 10)]}>
+            <Text style={[styles.headerTitle, { color: colors.foreground }, textGlow(colors.foreground, 4)]}>
               Luma Reader
             </Text>
             <Text style={[styles.headerSubtitle, { color: colors.mutedForeground }]}>
