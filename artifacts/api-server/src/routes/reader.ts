@@ -32,7 +32,7 @@ router.post("/reader/scan", async (req, res) => {
 
   try {
   const completion = await openaiClient.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-5.2",
     max_completion_tokens: 8192,
     messages: [
       {
@@ -117,31 +117,38 @@ router.post("/reader/speak", async (req, res) => {
   }
 
   try {
-  const validVoices = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"];
-  const safeVoice = validVoices.includes(voice) ? voice : "nova";
-  const safeText = text.slice(0, 4096);
+    const validVoices = ["alloy", "echo", "fable", "onyx", "nova", "shimmer"];
+    const safeVoice = validVoices.includes(voice) ? voice : "nova";
+    const safeText = text.slice(0, 4096);
 
-  const mp3Response = await openaiClient.audio.speech.create({
-    model: "tts-1",
-    voice: safeVoice as
-      | "alloy"
-      | "echo"
-      | "fable"
-      | "onyx"
-      | "nova"
-      | "shimmer",
-    input: safeText,
-    speed: Math.min(4.0, Math.max(0.25, speed)),
-    response_format: "mp3",
-  });
+    const response = await openaiClient.chat.completions.create({
+      model: "gpt-audio",
+      modalities: ["text", "audio"],
+      audio: { voice: safeVoice, format: "mp3" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are a text-to-speech reader. Read the user's text aloud exactly as written, word for word, with no additions, omissions, or commentary. Do not paraphrase. Do not say anything before or after the text.",
+        },
+        {
+          role: "user",
+          content: safeText,
+        },
+      ],
+    } as Parameters<typeof openaiClient.chat.completions.create>[0]);
 
-  const buffer = Buffer.from(await mp3Response.arrayBuffer());
-  const audioBase64 = buffer.toString("base64");
-  const wordsPerMinute = 150 * speed;
-  const wordCount = text.split(/\s+/).filter(Boolean).length;
-  const durationEstimate = (wordCount / wordsPerMinute) * 60;
+    const audioData = (response.choices[0]?.message as { audio?: { data?: string } })?.audio?.data;
+    if (!audioData) {
+      res.status(500).json({ error: "No audio returned from model" });
+      return;
+    }
 
-  res.json({ audioBase64, durationEstimate });
+    const wordCount = safeText.split(/\s+/).filter(Boolean).length;
+    const wordsPerMinute = 150 * (speed ?? 1);
+    const durationEstimate = (wordCount / wordsPerMinute) * 60;
+
+    res.json({ audioBase64: audioData, durationEstimate });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     res.status(500).json({ error: `TTS failed: ${msg}` });
