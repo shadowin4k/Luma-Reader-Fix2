@@ -16,6 +16,19 @@ import { useColors } from "@/hooks/useColors";
 import { useReader } from "@/context/ReaderContext";
 import ParticleBackground from "@/components/ParticleBackground";
 
+function glowShadow(color: string, radius: number) {
+  if (Platform.OS === "web") {
+    return { boxShadow: `0 0 ${radius}px ${color}, 0 0 ${radius * 2}px ${color}40` } as any;
+  }
+  return {
+    shadowColor: color,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: radius,
+    elevation: 12,
+  };
+}
+
 const VOICES = [
   { id: "alloy",   label: "Alloy",   desc: "Balanced and natural" },
   { id: "echo",    label: "Echo",    desc: "Smooth and warm" },
@@ -38,8 +51,10 @@ export default function SettingsScreen() {
       <ParticleBackground />
 
       <View style={[styles.header, { paddingTop: topPad + 16 }]}>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Settings</Text>
-        <View style={[styles.headerDivider, { backgroundColor: colors.primary }]} />
+        <Text style={[styles.headerTitle, { color: colors.foreground }, glowShadow(colors.foreground, 8)]}>
+          Settings
+        </Text>
+        <View style={[styles.headerDivider, { backgroundColor: colors.primary }, glowShadow(colors.primary, 6)]} />
       </View>
 
       <ScrollView
@@ -48,7 +63,7 @@ export default function SettingsScreen() {
       >
         <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>
-            <Feather name="mic" size={16} color={colors.primary} />
+            <Feather name="mic" size={16} color={colors.accent} />
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Voice</Text>
           </View>
           {VOICES.map((voice) => {
@@ -59,7 +74,7 @@ export default function SettingsScreen() {
                 style={[
                   styles.voiceRow,
                   { borderBottomColor: colors.border },
-                  active && { backgroundColor: `${colors.primary}12` },
+                  active && { backgroundColor: `${colors.primary}10` },
                 ]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -67,7 +82,11 @@ export default function SettingsScreen() {
                 }}
                 activeOpacity={0.7}
               >
-                <View style={[styles.voiceIcon, { backgroundColor: active ? `${colors.primary}30` : `${colors.border}` }]}>
+                <View style={[
+                  styles.voiceIcon,
+                  { backgroundColor: active ? `${colors.primary}25` : colors.muted },
+                  active ? glowShadow(colors.primary, 8) : undefined,
+                ]}>
                   <Feather name="volume-2" size={14} color={active ? colors.primary : colors.mutedForeground} />
                 </View>
                 <View style={styles.voiceInfo}>
@@ -76,8 +95,12 @@ export default function SettingsScreen() {
                   </Text>
                   <Text style={[styles.voiceDesc, { color: colors.mutedForeground }]}>{voice.desc}</Text>
                 </View>
-                <View style={[styles.checkDot, { backgroundColor: active ? colors.primary : "transparent", borderWidth: active ? 0 : 1, borderColor: colors.border }]}>
-                  {active && <Feather name="check" size={12} color="#fff" />}
+                <View style={[
+                  styles.checkDot,
+                  { backgroundColor: active ? colors.primary : "transparent", borderWidth: active ? 0 : 1, borderColor: colors.border },
+                  active ? glowShadow(colors.primary, 8) : undefined,
+                ]}>
+                  {active && <Feather name="check" size={12} color="#000" />}
                 </View>
               </TouchableOpacity>
             );
@@ -86,12 +109,12 @@ export default function SettingsScreen() {
 
         <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.sectionHeader, { borderBottomColor: colors.border }]}>
-            <Feather name="fast-forward" size={16} color={colors.primary} />
+            <Feather name="fast-forward" size={16} color={colors.accent} />
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Speed</Text>
           </View>
           <View style={[styles.speedHeader, { borderBottomColor: colors.border }]}>
             <Text style={[styles.speedLabel, { color: colors.foreground }]}>Playback speed</Text>
-            <View style={[styles.speedBadge, { backgroundColor: `${colors.primary}22` }]}>
+            <View style={[styles.speedBadge, { backgroundColor: `${colors.primary}18` }, glowShadow(colors.primary, 8)]}>
               <Text style={[styles.speedValue, { color: colors.primary, fontFamily: "Inter_600SemiBold" }]}>
                 {settings.speed.toFixed(2)}x
               </Text>
@@ -116,7 +139,7 @@ export default function SettingsScreen() {
 
         <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.aboutRow}>
-            <View style={[styles.aboutIconWrap, { backgroundColor: `${colors.primary}22` }]}>
+            <View style={[styles.aboutIconWrap, { backgroundColor: `${colors.primary}18` }, glowShadow(colors.primary, 12)]}>
               <Feather name="book-open" size={20} color={colors.primary} />
             </View>
             <View>
@@ -134,7 +157,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 16 },
   headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: -0.5, marginBottom: 12 },
-  headerDivider: { height: 2, width: 32, borderRadius: 1, opacity: 0.7 },
+  headerDivider: { height: 2, width: 32, borderRadius: 1 },
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
   section: { borderRadius: 18, borderWidth: 1, overflow: "hidden" },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16, borderBottomWidth: 1 },

@@ -20,6 +20,19 @@ import { useReader } from "@/context/ReaderContext";
 import ParticleBackground from "@/components/ParticleBackground";
 import BlurScrollView from "@/components/BlurScrollView";
 
+function glowShadow(color: string, radius: number) {
+  if (Platform.OS === "web") {
+    return { boxShadow: `0 0 ${radius}px ${color}, 0 0 ${radius * 2}px ${color}40` } as any;
+  }
+  return {
+    shadowColor: color,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: radius,
+    elevation: 12,
+  };
+}
+
 async function imageToBase64(uri: string): Promise<{ base64: string; mimeType: string }> {
   const response = await fetch(uri);
   const blob = await response.blob();
@@ -136,16 +149,18 @@ export default function ScanScreen() {
       <View style={[styles.header, { paddingTop: topPad + 16 }]}>
         <View style={styles.headerContent}>
           <View>
-            <Text style={[styles.headerTitle, { color: colors.foreground }]}>Luma Reader</Text>
+            <Text style={[styles.headerTitle, { color: colors.foreground }, glowShadow(colors.foreground, 10)]}>
+              Luma Reader
+            </Text>
             <Text style={[styles.headerSubtitle, { color: colors.mutedForeground }]}>
               Point, snap, listen
             </Text>
           </View>
-          <View style={[styles.headerIcon, { borderColor: colors.border, backgroundColor: colors.card }]}>
+          <View style={[styles.headerIcon, { borderColor: colors.border, backgroundColor: colors.card }, glowShadow(colors.foreground, 8)]}>
             <Feather name="book-open" size={22} color={colors.primary} />
           </View>
         </View>
-        <View style={[styles.headerDivider, { backgroundColor: colors.primary }]} />
+        <View style={[styles.headerDivider, { backgroundColor: colors.primary }, glowShadow(colors.primary, 6)]} />
       </View>
 
       <BlurScrollView
@@ -159,7 +174,7 @@ export default function ScanScreen() {
             <View style={[styles.imageWrapper, { borderColor: colors.border }]}>
               <Image source={{ uri: capturedImage }} style={styles.previewImage} resizeMode="cover" />
               {isProcessing && (
-                <View style={[styles.processingOverlay, { backgroundColor: "rgba(7,7,16,0.75)" }]}>
+                <View style={[styles.processingOverlay, { backgroundColor: "rgba(15,15,15,0.8)" }]}>
                   <ActivityIndicator color={colors.primary} size="large" />
                   <Text style={[styles.processingText, { color: colors.foreground }]}>
                     Extracting text…
@@ -178,17 +193,17 @@ export default function ScanScreen() {
                 <Text style={[styles.retakeBtnText, { color: colors.mutedForeground }]}>Retake</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.scanBtn, { backgroundColor: colors.primary }]}
+                style={[styles.scanBtn, { backgroundColor: colors.primary }, glowShadow(colors.primary, 16)]}
                 onPress={handleScan}
                 disabled={isProcessing}
                 activeOpacity={0.85}
               >
                 {isProcessing ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color="#000" size="small" />
                 ) : (
                   <>
-                    <Feather name="cpu" size={18} color="#fff" />
-                    <Text style={styles.scanBtnText}>Extract & Read</Text>
+                    <Feather name="cpu" size={18} color="#000" />
+                    <Text style={[styles.scanBtnText, { color: "#000" }]}>Extract & Read</Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -196,8 +211,8 @@ export default function ScanScreen() {
           </View>
         ) : (
           <>
-            <View style={[styles.cameraCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={[styles.cameraIconWrap, { backgroundColor: `${colors.primary}22` }]}>
+            <View style={[styles.cameraCard, { backgroundColor: colors.card, borderColor: colors.border }, glowShadow(colors.foreground, 6)]}>
+              <View style={[styles.cameraIconWrap, { backgroundColor: `${colors.primary}18` }, glowShadow(colors.primary, 18)]}>
                 <Feather name="camera" size={42} color={colors.primary} />
               </View>
               <Text style={[styles.cameraPrompt, { color: colors.foreground }]}>
@@ -207,12 +222,12 @@ export default function ScanScreen() {
                 Books, documents, signs, menus — Luma extracts and reads it aloud for you
               </Text>
               <TouchableOpacity
-                style={[styles.bigCameraBtn, { backgroundColor: colors.primary }]}
+                style={[styles.bigCameraBtn, { backgroundColor: colors.primary }, glowShadow(colors.primary, 20)]}
                 onPress={handleCamera}
                 activeOpacity={0.85}
               >
-                <Feather name="camera" size={20} color="#fff" />
-                <Text style={styles.bigCameraBtnText}>Open Camera</Text>
+                <Feather name="camera" size={20} color="#000" />
+                <Text style={[styles.bigCameraBtnText, { color: "#000" }]}>Open Camera</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.libraryBtn, { borderColor: colors.border, backgroundColor: colors.secondary }]}
@@ -256,7 +271,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
   headerSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 2 },
   headerIcon: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  headerDivider: { height: 2, width: 32, borderRadius: 1, opacity: 0.7 },
+  headerDivider: { height: 2, width: 32, borderRadius: 1 },
   scrollContent: { paddingHorizontal: 16, paddingTop: 8 },
   cameraCard: {
     borderRadius: 20, borderWidth: 1, padding: 28, alignItems: "center",
@@ -269,7 +284,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14,
     paddingHorizontal: 32, borderRadius: 30, width: "100%", justifyContent: "center",
   },
-  bigCameraBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  bigCameraBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   libraryBtn: {
     flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12,
     paddingHorizontal: 24, borderRadius: 30, borderWidth: 1, width: "100%", justifyContent: "center",
@@ -298,5 +313,5 @@ const styles = StyleSheet.create({
     flex: 2, flexDirection: "row", alignItems: "center", justifyContent: "center",
     gap: 8, paddingVertical: 13, borderRadius: 16,
   },
-  scanBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  scanBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
 });

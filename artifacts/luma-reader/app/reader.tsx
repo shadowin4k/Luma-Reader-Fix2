@@ -29,6 +29,19 @@ const VOICES_LIST = [
   { id: "shimmer", label: "Shimmer" },
 ];
 
+function glowShadow(color: string, radius: number) {
+  if (Platform.OS === "web") {
+    return { boxShadow: `0 0 ${radius}px ${color}, 0 0 ${radius * 2}px ${color}40` } as any;
+  }
+  return {
+    shadowColor: color,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.65,
+    shadowRadius: radius,
+    elevation: 14,
+  };
+}
+
 export default function ReaderScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -126,7 +139,7 @@ export default function ReaderScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad + 160 }]}
       >
         <View style={styles.meta}>
-          <Text style={[styles.docTitle, { color: colors.foreground }]}>{title}</Text>
+          <Text style={[styles.docTitle, { color: colors.foreground }, glowShadow(colors.foreground, 8)]}>{title}</Text>
           <View style={styles.chips}>
             <View style={[styles.chip, { borderColor: colors.border, backgroundColor: colors.card }]}>
               <Text style={[styles.chipText, { color: colors.mutedForeground }]}>{language}</Text>
@@ -142,7 +155,7 @@ export default function ReaderScreen() {
 
         {isLoaded && (
           <View style={[styles.progressBar, { backgroundColor: colors.border }]}>
-            <View style={[styles.progressFill, { width: `${playbackProgress * 100}%` as any, backgroundColor: colors.primary }]} />
+            <View style={[styles.progressFill, { width: `${playbackProgress * 100}%` as any, backgroundColor: colors.primary }, glowShadow(colors.primary, 4)]} />
           </View>
         )}
 
@@ -165,6 +178,7 @@ export default function ReaderScreen() {
                         backgroundColor: active ? colors.primary : colors.card,
                         borderColor: active ? colors.primary : colors.border,
                       },
+                      active ? glowShadow(colors.primary, 10) : undefined,
                     ]}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -172,7 +186,7 @@ export default function ReaderScreen() {
                     }}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.voiceChipText, { color: active ? "#fff" : colors.mutedForeground }]}>
+                    <Text style={[styles.voiceChipText, { color: active ? "#000" : colors.mutedForeground }]}>
                       {v.label}
                     </Text>
                   </TouchableOpacity>
@@ -192,6 +206,7 @@ export default function ReaderScreen() {
                         backgroundColor: active ? colors.primary : colors.card,
                         borderColor: active ? colors.primary : colors.border,
                       },
+                      active ? glowShadow(colors.primary, 10) : undefined,
                     ]}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -199,7 +214,7 @@ export default function ReaderScreen() {
                     }}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.voiceChipText, { color: active ? "#fff" : colors.mutedForeground }]}>
+                    <Text style={[styles.voiceChipText, { color: active ? "#000" : colors.mutedForeground }]}>
                       {s}x
                     </Text>
                   </TouchableOpacity>
@@ -224,17 +239,24 @@ export default function ReaderScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.playBtn, { borderColor: isLoaded ? colors.primary : colors.border, backgroundColor: isLoaded ? `${colors.primary}18` : colors.card }]}
+              style={[
+                styles.playBtn,
+                {
+                  borderColor: isLoaded ? colors.primary : colors.border,
+                  backgroundColor: isLoaded ? colors.primary : colors.card,
+                },
+                isLoaded ? glowShadow(colors.primary, 18) : undefined,
+              ]}
               onPress={isLoaded ? handlePauseResume : handleSpeak}
               disabled={isLoadingAudio}
               activeOpacity={0.85}
             >
               {isLoadingAudio ? (
-                <ActivityIndicator color={colors.primary} size="small" />
+                <ActivityIndicator color={isLoaded ? "#000" : colors.primary} size="small" />
               ) : isLoaded ? (
                 <>
-                  <Feather name={isPlaying ? "pause" : "play"} size={18} color={colors.primary} />
-                  <Text style={[styles.playBtnText, { color: colors.primary }]}>
+                  <Feather name={isPlaying ? "pause" : "play"} size={18} color="#000" />
+                  <Text style={[styles.playBtnText, { color: "#000" }]}>
                     {isPlaying ? "Pause" : "Resume"}
                   </Text>
                 </>
