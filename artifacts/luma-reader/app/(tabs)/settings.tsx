@@ -29,6 +29,18 @@ function glowShadow(color: string, radius: number) {
   };
 }
 
+function textGlow(color: string, radius: number) {
+  if (Platform.OS === "web") {
+    return { textShadow: `0 0 ${radius}px ${color}, 0 0 ${radius * 1.8}px ${color}` } as any;
+  }
+  return {
+    shadowColor: color,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.7,
+    shadowRadius: radius,
+  };
+}
+
 const VOICES = [
   { id: "alloy",   label: "Alloy",   desc: "Balanced and natural" },
   { id: "echo",    label: "Echo",    desc: "Smooth and warm" },
@@ -51,7 +63,7 @@ export default function SettingsScreen() {
       <ParticleBackground />
 
       <View style={[styles.header, { paddingTop: topPad + 16 }]}>
-        <Text style={[styles.headerTitle, { color: colors.foreground }, glowShadow(colors.foreground, 8)]}>
+        <Text style={[styles.headerTitle, { color: colors.foreground }, textGlow(colors.foreground, 10)]}>
           Settings
         </Text>
         <View style={[styles.headerDivider, { backgroundColor: colors.primary }, glowShadow(colors.primary, 6)]} />

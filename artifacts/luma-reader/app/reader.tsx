@@ -42,6 +42,18 @@ function glowShadow(color: string, radius: number) {
   };
 }
 
+function textGlow(color: string, radius: number) {
+  if (Platform.OS === "web") {
+    return { textShadow: `0 0 ${radius}px ${color}, 0 0 ${radius * 1.8}px ${color}` } as any;
+  }
+  return {
+    shadowColor: color,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.7,
+    shadowRadius: radius,
+  };
+}
+
 export default function ReaderScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -139,7 +151,7 @@ export default function ReaderScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad + 160 }]}
       >
         <View style={styles.meta}>
-          <Text style={[styles.docTitle, { color: colors.foreground }, glowShadow(colors.foreground, 8)]}>{title}</Text>
+          <Text style={[styles.docTitle, { color: colors.foreground }, textGlow(colors.foreground, 10)]}>{title}</Text>
           <View style={styles.chips}>
             <View style={[styles.chip, { borderColor: colors.border, backgroundColor: colors.card }]}>
               <Text style={[styles.chipText, { color: colors.mutedForeground }]}>{language}</Text>

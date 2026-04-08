@@ -33,6 +33,18 @@ function glowShadow(color: string, radius: number) {
   };
 }
 
+function textGlow(color: string, radius: number) {
+  if (Platform.OS === "web") {
+    return { textShadow: `0 0 ${radius}px ${color}, 0 0 ${radius * 1.8}px ${color}` } as any;
+  }
+  return {
+    shadowColor: color,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.7,
+    shadowRadius: radius,
+  };
+}
+
 async function imageToBase64(uri: string): Promise<{ base64: string; mimeType: string }> {
   const response = await fetch(uri);
   const blob = await response.blob();
@@ -149,7 +161,7 @@ export default function ScanScreen() {
       <View style={[styles.header, { paddingTop: topPad + 16 }]}>
         <View style={styles.headerContent}>
           <View>
-            <Text style={[styles.headerTitle, { color: colors.foreground }, glowShadow(colors.foreground, 10)]}>
+            <Text style={[styles.headerTitle, { color: colors.foreground }, textGlow(colors.foreground, 10)]}>
               Luma Reader
             </Text>
             <Text style={[styles.headerSubtitle, { color: colors.mutedForeground }]}>
